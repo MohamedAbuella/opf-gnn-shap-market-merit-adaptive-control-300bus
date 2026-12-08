@@ -167,7 +167,7 @@ else:
 
 PAPER_TOP_RANK = 16
 PAPER_TOP_BEES = 12
-GITHUB_REPO_URL = "https://github.com/MohamedAbuella/opf-gnn-shap-adaptive-control-selection-300bus"
+GITHUB_REPO_URL = "https://github.com/MohamedAbuella/opf-gnn-shap-market-merit-adaptive-control-300bus"
 
 COL = {
     "exact": "#1f2937",
@@ -2674,6 +2674,7 @@ def build_methodology_tex(scales, n_buses=300, n_controls=294, n_pg=68):
     },
     dataNode/.style={base, draw=teal!60!black, fill=teal!10, text=black},
     gnnNode/.style={base, draw=orange!70!black, fill=orange!10, text=black},
+    methodBox/.style={minimum width=4.3cm},
     exactNode/.style={base, draw=gray!75!black, fill=gray!12, text=black},
     gradNode/.style={base, draw=blue!65!black, fill=blue!10, text=black},
     shapNode/.style={base, draw=cyan!65!black, fill=cyan!10, text=black},
@@ -2693,13 +2694,13 @@ def build_methodology_tex(scales, n_buses=300, n_controls=294, n_pg=68):
     $\Delta\text{Load} \in [-0.02, +0.02]$ (shrink \& retry)
 };
 
-\node[dataNode, left=0.6cm of sobol_samp.west, anchor=east] (grid_setup) {
+\node[dataNode, left=0.7cm of sobol_samp.west, anchor=east] (grid_setup) {
     \textbf{Rated IEEE __N_BUSES__-Bus Grid} \\
     Base loads: __SCALES_TEX__ \\
     __N_CTRL__ controls: $__N_PG__\,P_g$ (market) + $226\,\{V_g, T, Q_{\text{sh}}\}$
 };
 
-\node[dataNode, right=0.6cm of sobol_samp.east, anchor=west] (ac_pf) {
+\node[dataNode, right=0.7cm of sobol_samp.east, anchor=west] (ac_pf) {
     \textbf{Multi-Load AC-PF Dataset} \\
     Newton--Raphson (\texttt{pandapower}) \\
     Logs $[x, s]$, cost $C$, $v_{\text{idx}}$, $V_m$, \& $Z_{\text{aux}}$
@@ -2713,13 +2714,13 @@ def build_methodology_tex(scales, n_buses=300, n_controls=294, n_pg=68):
     $1/|z_{ij}|$-weighted graph, RW, \& trafo edges
 };
 
-\node[gnnNode, left=0.6cm of gnn_arch.west, anchor=east] (graph_feats) {
+\node[gnnNode, left=0.7cm of gnn_arch.west, anchor=east] (graph_feats) {
     \textbf{Dynamic Load \& Physical Encoding} \\
     Scaled bus loads $(P_d(s), Q_d(s))$, $\Delta\text{Load} = s - 1$, \\
     log-kV, $Q_c$, thermal stress, bounds, \& tap dev
 };
 
-\node[gnnNode, right=0.6cm of gnn_arch.east, anchor=west] (dual_heads) {
+\node[gnnNode, right=0.7cm of gnn_arch.east, anchor=west] (dual_heads) {
     \textbf{Dual Physics-Residual Heads \& Checkpoint} \\
     Cost $\hat{C}$ (known $P_g$/slack + loss) \& $\hat{v}_{\text{idx}}$ \\
     Node aux $\hat{V}_m, \Delta V, \Delta Q, \text{th}$ $\rightarrow$ \texttt{.pt} checkpoint
@@ -2727,31 +2728,32 @@ def build_methodology_tex(scales, n_buses=300, n_controls=294, n_pg=68):
 
 \node[headerNode, below=0.85cm of gnn_arch] (h3) {Phase 3: Two-Stage Market-Preserving Control Selection \& Equal-Budget OPF};
 
-\node[gradNode, below=0.85cm of h3, xshift=-1.6cm] (m_grad) {
+\node[gradNode, methodBox, below=0.85cm of h3.south, anchor=north east, xshift=-0.275cm] (m_grad) {
     \textbf{2. GNN-Grad} \\
     Autograd $|\partial \hat{v}_c / \partial u_j|$ \\
     (0 scoring AC-PFs)
 };
 
-\node[exactNode, left=0.4cm of m_grad.west, anchor=east] (m_exact) {
+\node[exactNode, methodBox, left=0.55cm of m_grad.west, anchor=east] (m_exact) {
     \textbf{1. AC Sensitivity} \\
     Finite-diff AC-PFs \\
     (exact baseline)
 };
 
-\node[shapNode, right=0.4cm of m_grad.east, anchor=west] (m_shap) {
+\node[shapNode, methodBox, right=0.55cm of m_grad.east, anchor=west] (m_shap) {
     \textbf{3. GNN-SHAP (Local)} \\
     Balanced GradientSHAP \\
     + Grad fill (0 AC-PFs)
 };
 
-\node[gshapNode, right=0.4cm of m_shap.east, anchor=west] (m_gshap) {
+\node[gshapNode, methodBox, right=0.55cm of m_shap.east, anchor=west] (m_gshap) {
     \textbf{4. Global GNN-SHAP} \\
     Global Sobol SHAP \\
     ranking (0 AC-PFs)
 };
 
-\node[solveNode, below=0.95cm of h3, yshift=-1.45cm] (select_slsqp) {
+\coordinate (methods_mid) at (h3 |- m_grad.south);
+\node[solveNode, below=0.85cm of methods_mid] (select_slsqp) {
     \textbf{Two-Stage Market-Preserving Selection + Warm-Started SLSQP / Soft Rescue} \\
     \textbf{Stage 1 ($P_g$ frozen at market $x_0$):} unlocks $\{V_g, T, Q_{\text{sh}}\}$ across rounds [__S1__] until $v=0$ or all $226$ used \\
     \textbf{Stage 2 (only if $v>0$ after Stage 1):} unlocks top-ranked $P_g$ across rounds [__S2__], freezing remaining $P_g$
@@ -2791,12 +2793,12 @@ def build_methodology_tex(scales, n_buses=300, n_controls=294, n_pg=68):
 \draw[connector] (h3.south) -- ++(0,-0.35) -| (m_shap.north);
 \draw[connector] (h3.south) -- ++(0,-0.35) -| (m_gshap.north);
 
-\draw[connector] (m_exact.south) -- ++(0,-0.35) -| ([xshift=-3.0cm]select_slsqp.north);
-\draw[connector] (m_grad.south) -- ++(0,-0.35) -| ([xshift=-1.0cm]select_slsqp.north);
-\draw[connector] (m_shap.south) -- ++(0,-0.35) -| ([xshift=1.0cm]select_slsqp.north);
-\draw[connector] (m_gshap.south) -- ++(0,-0.35) -| ([xshift=3.0cm]select_slsqp.north);
+\draw[connector] (m_exact.south) -- ++(0,-0.42) -| (select_slsqp.north);
+\draw[connector] (m_grad.south) -- ++(0,-0.42) -| (select_slsqp.north);
+\draw[connector] (m_shap.south) -- ++(0,-0.42) -| (select_slsqp.north);
+\draw[connector] (m_gshap.south) -- ++(0,-0.42) -| (select_slsqp.north);
 
-\draw[feedback] (select_slsqp.west) -- ++(-0.55,0) |- ([yshift=-0.25cm,xshift=-0.8cm]m_exact.south) node[pos=0.25, left, font=\sffamily\scriptsize, align=center, text=green!45!black] {Warm-start $x$\\next round} -- ([xshift=-0.8cm]m_exact.south);
+\draw[feedback] (select_slsqp.west) -- ++(-0.40,0) |- ([yshift=-0.25cm,xshift=-1.2cm]m_exact.south) node[pos=0.25, left, font=\sffamily\scriptsize, align=center, text=green!45!black] {Warm-start $x$\\next round} -- ([xshift=-1.2cm]m_exact.south);
 \draw[connector] (select_slsqp.south) -- (equal_proto.north);
 
 \end{tikzpicture}
@@ -3110,17 +3112,116 @@ def _adaptive_finding_text(s):
 
 
 def write_paper_draft(out, out_dir):
+    """Generate Output/paper_draft.tex (full manuscript structure, four selection methods)."""
     meta = out["meta"]
-    s0 = out["scenarios"][0]
-    n_sc = len(out["scenarios"])
+    scen = out["scenarios"]
+    s0 = scen[0]
+    n_sc = len(scen)
     n_sc_word = {1: "one", 2: "two", 3: "three", 4: "four"}.get(n_sc, str(n_sc))
-    loads_str = _join_and(f"Load level {s['scale']}$\\times$ ({s['load_mw']:,.1f}~MW)" for s in out["scenarios"])
+    loads_str = _join_and(f"{s['scale']}$\\times$ ({s['load_mw']:,.1f}~MW)" for s in scen)
     top5_s0 = ", ".join(f"\\texttt{{{_tex_esc(n)}}}" for n in s0["rank_shap"][:5])
-    r2_cost_str = _join_and(s["r2"]["cost"] for s in out["scenarios"])
-    r2_viol_str = _join_and(s["r2"]["viol"] for s in out["scenarios"])
+    r2_cost_str = _join_and(s["r2"]["cost"] for s in scen)
+    r2_viol_str = _join_and(s["r2"]["viol"] for s in scen)
+    aux = {k: _join_and(s.get("aux_r2", {}).get(k, "-") for s in scen)
+           for k in ("voltage_all", "genQ_all", "thermal_all")}
     n_gens_total = meta.get("n_gens_total", s0["n_pg"] + 1)
-    s1_str = ", ".join(str(r) for r in meta.get("stage1_rounds", STAGE1_ROUNDS))
-    s2_str = ", ".join(str(r) for r in meta.get("stage2_rounds", STAGE2_ROUNDS))
+    n_vtq = s0["n_vg"] + s0["n_t"] + s0["n_q"]
+    s1 = meta.get("stage1_rounds", STAGE1_ROUNDS)
+    s2 = meta.get("stage2_rounds", STAGE2_ROUNDS)
+    s1_str = ", ".join(str(r) for r in s1)
+    s2_str = ", ".join(str(r) for r in s2)
+    s1_cum = ", ".join(str(int(v)) for v in np.minimum(np.cumsum(s1), n_vtq))
+    ratings = meta.get("ratings") or {}
+    uni = meta.get("unified_surrogate") or {}
+    n_train = uni.get("n_train")
+    train_str = f"{n_train:,} training samples" if n_train else "Sobol training samples"
+
+    # ---- Data-driven findings (recomputed from results.json on every run) ----
+    def final_logs(s):
+        return {m: s["adaptive_pricing"][m][-1] for m in METHODS if s["adaptive_pricing"].get(m)}
+
+    def pfs(rec):
+        return rec.get("total_pfs", rec["cum_power_flows"])
+
+    def names_of(modes):
+        return _join_and(MODE_META[m][0] for m in modes)
+
+    def finding(s):
+        fin = final_logs(s)
+        ld = f"{s['scale']}$\\times$"
+        feas = [m for m in fin if fin[m]["vio"] == 0]
+        if feas:
+            best = min(feas, key=lambda m: fin[m]["cost"])
+            if len(feas) == 1:
+                return f"at {ld} only {MODE_META[best][0]} removed all violations ({fin[best]['cost']:,.1f}~\\$/h)"
+            costs = [fin[m]["cost"] for m in feas]
+            spread = 100.0 * (max(costs) - min(costs)) / max(min(costs), 1e-9)
+            who = f"all {len(fin)} methods" if len(feas) == len(fin) else names_of(feas)
+            spread_txt = f"{spread:.2f}" if spread >= 0.01 else "0.01"
+            return (f"at {ld} {who} removed all violations with final costs within {spread_txt}\\% of each other "
+                    f"(lowest: {MODE_META[best][0]}, {fin[best]['cost']:,.1f}~\\$/h)")
+        best = min(fin, key=lambda m: (fin[m]["vio"], fin[m]["cost"]))
+        others = ", ".join(f"{MODE_META[m][0]} {fin[m]['vio']}" for m in fin if m != best)
+        return (f"at {ld} no selective method reached feasibility; {MODE_META[best][0]} left the fewest violations "
+                f"({fin[best]['vio']}; {others})")
+
+    findings = "; ".join(finding(s) for s in scen)
+
+    def early_budget_text():
+        parts = []
+        for s in scen:
+            rounds = []
+            for i in range(min(2, len(s1))):
+                recs = {m: s["adaptive_pricing"][m][i] for m in METHODS
+                        if len(s["adaptive_pricing"].get(m, [])) > i}
+                if not recs:
+                    continue
+                low = min(r["vio"] for r in recs.values())
+                high = max(r["vio"] for r in recs.values())
+                lead = [m for m in recs if recs[m]["vio"] == low]
+                k = next(iter(recs.values()))["k_voltage_reactive"]
+                if len(lead) == len(recs):
+                    rounds.append(f"all methods tie at {low} violations with $k_{{\\text{{VR}}}}={k}$")
+                else:
+                    rounds.append(f"{names_of(lead)} lead{'s' if len(lead) == 1 else ''} with $k_{{\\text{{VR}}}}={k}$ "
+                                  f"({low} violations; range {low}--{high})")
+            if rounds:
+                parts.append(f"at {s['scale']}$\\times$, " + " and ".join(rounds))
+        return ("At restricted control budgets the ordering can differ from the final one: " + "; ".join(parts) + ".") if parts else ""
+
+    def full_space_text():
+        parts = []
+        for s in scen:
+            a = next((r for r in s["runs"] if r["kind"] == "all"), None)
+            fin = final_logs(s)
+            if not a or not fin:
+                continue
+            best = min(fin, key=lambda m: (fin[m]["vio"], fin[m]["cost"]))
+            b = fin[best]
+            parts.append(
+                f"at {s['scale']}$\\times$ All-controls leaves {a['vio']} violation(s) at {a['cost']:,.1f}~\\$/h with a "
+                f"{a.get('shift_mw', 0.0):,.1f}~MW $P_g$ shift, against {b['vio']} violation(s), {b['cost']:,.1f}~\\$/h, "
+                f"and {b.get('shift_mw', 0.0):,.1f}~MW for {MODE_META[best][0]}")
+        return ("Relative to the best selective method, " + "; ".join(parts) + ".") if parts else ""
+
+    all_recs = [r for s in scen for m in METHODS for r in s["adaptive_pricing"].get(m, [])]
+    n_capped = sum(1 for r in all_recs if r.get("status") == 9)
+    cap_str = f"{n_capped} of {len(all_recs)} adaptive rounds ended at the SLSQP iteration limit"
+    no_ref = [s for s in scen if not s.get("ref")]
+    ref_caveat = (
+        f"no reference interior-point OPF solution is available for {_join_and(str(s['scale']) + '$' + chr(92) + 'times$' for s in no_ref)}, "
+        f"so remaining violations cannot be attributed to infeasibility of the case"
+    ) if no_ref else "reference OPF costs are reported for context only"
+
+    def method_items():
+        return [
+            r"\begin{itemize}",
+            r"    \item \textbf{AC Sensitivity (baseline):} Finite-difference AC power-flow sensitivities of the violated constraints (or of generation cost once feasible).",
+            r"    \item \textbf{GNN-Grad:} Autograd derivatives of the GNN node-level violation outputs (or of the cost output once feasible), averaged over small local perturbations ($\pm 5\%$) around the current point $x$.",
+            rf"    \item \textbf{{GNN-SHAP (local):}} GradientSHAP / Expected Gradients \cite{{lundberg2017unified,erion2021improving}} with the baseline at $x$, evaluated over local perturbations ($\pm {int(round(100 * SHAP_RADIUS))}\%$) for up to {SHAP_TOP_K} violated constraints balanced across voltage, generator-$Q$, and thermal types; remaining constraints are scored by GNN-Grad.",
+            r"    \item \textbf{Global GNN-SHAP:} A single ranking by mean $|\mathrm{SHAP}|$ share over Sobol probe samples, computed once per load level and reused in every round (violation share while infeasible, cost share once feasible).",
+            r"\end{itemize}",
+        ]
 
     lines = [
         r"\documentclass[preprint,12pt]{elsarticle}",
@@ -3135,13 +3236,17 @@ def write_paper_draft(out, out_dir):
         r"\usepackage{booktabs}",
         r"\usepackage{geometry}",
         r"\usepackage{subcaption}",
+        r"\usepackage{threeparttable}",
         r"\usepackage{tabularx}",
+        r"\usepackage{placeins}",
+        r"",
+        r"\emergencystretch=3em",
         r"",
         r"\begin{document}",
         r"",
         r"\begin{frontmatter}",
         r"",
-        rf"\title{{Wholesale Market-Preserving Two-Stage Adaptive Control Selection for AC Optimal Power Flow in the Rated IEEE {meta['n_buses']}-Bus System Using Physics-Aware GNN Sensitivities and GradientSHAP}}",
+        rf"\title{{Market-Merit-Preserving Two-Stage Adaptive Control Selection for AC Optimal Power Flow in the IEEE {meta['n_buses']}-Bus System Using Physics-Informed GNNs and SHAP}}",
         r"",
         r"\author{Mohamed Abuella\corref{cor1}}",
         r"\ead{mhdabuella@gmail.com}",
@@ -3153,22 +3258,19 @@ def write_paper_draft(out, out_dir):
         r"",
         r"\begin{abstract}",
         (
-            f"In wholesale electricity markets, generator active-power schedules ($P_g$) are cleared economically in merit order prior to real-time AC network security "
-            f"remediation. Unlocking all $P_g$ controls prematurely to relieve AC power-flow violations distorts market dispatch and induces large megawatt shifts. "
-            f"This paper introduces a two-stage market-preserving adaptive control-selection framework on the rated MATPOWER IEEE {meta['n_buses']}-bus, {n_gens_total}-generator "
-            f"transmission benchmark ({meta['n_controls']} controls: {s0['n_pg']} $P_g$, {s0['n_vg']} $V_g$, {s0['n_t']} $T$, {s0['n_q']} $Q_{{\\text{{sh}}}}$) across {n_sc_word} "
-            f"demand cases ({loads_str}), initialized at the merit-order DC-OPF market schedule. "
-            f"Stage~1 strictly freezes all {s0['n_pg']} $P_g$ controls at their market dispatch and activates voltage, tap, and shunt controls ($V_g, T, Q_{{\\text{{sh}}}}$) "
-            f"across rounds [{s1_str}] until violations clear or all {s0['n_vg'] + s0['n_t'] + s0['n_q']} non-$P_g$ controls are exhausted. "
-            f"Only if violations persist after Stage~1 does Stage~2 unlock the highest-impact $P_g$ controls across rounds [{s2_str}]. "
-            f"Four non-redundant methods are compared using a unified load-aware physics-informed Graph Neural Network (GNN) surrogate: "
-            f"(1) AC Sensitivity (exact finite-difference baseline), (2) GNN-Grad, (3) GNN-SHAP (balanced local GradientSHAP), and (4) Global GNN-SHAP, "
-            f"benchmarked against an equal-budget full-space All-controls AC-OPF."
+            f"Solving the AC Optimal Power Flow (AC-OPF) problem in large transmission grids is demanding because of high control "
+            f"dimensionality and nonlinear power-flow couplings, and unrestricted redispatch can depart substantially from the wholesale "
+            f"market schedule. This paper presents a two-stage, market-merit-preserving adaptive control-selection framework on the rated "
+            f"MATPOWER IEEE {meta['n_buses']}-bus, {n_gens_total}-generator benchmark ({meta['n_controls']} controls: {s0['n_pg']} $P_g$, "
+            f"{s0['n_vg']} $V_g$, {s0['n_t']} $T$, and {s0['n_q']} $Q_{{\\text{{sh}}}}$) at {n_sc_word} load levels: {loads_str}. "
+            f"Starting from a merit-order DC-OPF schedule, Stage~1 activates only voltage and reactive controls; Stage~2 unlocks "
+            f"top-ranked $P_g$ controls only if violations remain. Four selection methods are compared: AC Sensitivity, GNN-Grad, "
+            f"GNN-SHAP, and Global GNN-SHAP, with a full-space All-controls run as a benchmark. In these experiments, {findings}."
         ),
         r"\end{abstract}",
         r"",
         r"\begin{keyword}",
-        rf"Optimal Power Flow \sep Wholesale Electricity Market \sep Merit Order \sep Graph Neural Network \sep GNN-SHAP \sep IEEE {meta['n_buses']}-Bus System",
+        rf"Optimal Power Flow \sep Merit Order \sep Explainable AI \sep Graph Neural Network \sep GNN-SHAP \sep Adaptive Control Selection \sep IEEE {meta['n_buses']}-Bus System",
         r"\end{keyword}",
         r"",
         r"\end{frontmatter}",
@@ -3177,96 +3279,162 @@ def write_paper_draft(out, out_dir):
         r"\section{Introduction}",
         r"\label{sec:introduction}",
         (
-            f"System operators solving corrective AC Optimal Power Flow (AC-OPF) must mitigate bus voltage, reactive-power, and branch thermal violations while "
-            f"respecting wholesale market merit-order generation schedules ($P_g$). Standard OPF formulations allow all {s0['n_pg']} generators to re-dispatch simultaneously "
-            f"from Round~1, trading away market fidelity even when voltage setpoints ($V_g$), transformer taps ($T$), and shunt compensators ($Q_{{\\text{{sh}}}}$) could resolve "
-            f"a substantial portion of network violations at zero active-power shift."
+            f"The AC-OPF minimizes generation cost subject to nonlinear AC power-flow equations, bus voltage limits, branch thermal "
+            f"ratings, and generator capability bounds. In the IEEE {meta['n_buses']}-bus system, with {meta['n_buses']} buses, "
+            f"{meta['n_lines']} lines, {meta['n_trafos']} transformers, and {n_gens_total} generating units, optimizing all "
+            f"{meta['n_controls']} controls simultaneously increases solver dimensionality, finite-difference cost, and operational complexity."
         ),
         r"",
         (
-            "To preserve market schedules while avoiding redundant optimization variants, we enforce a strict two-stage hierarchy: Stage~1 deploys non-market "
-            "voltage and reactive controls ($V_g, T, Q_{\\text{sh}}$) with every $P_g$ locked at the merit-order DC-OPF dispatch; Stage~2 unlocks only the "
-            "most influential $P_g$ controls when residual congestion or voltage coupling remains after all $V_g, T, Q_{\\text{sh}}$ controls have been activated."
+            "In wholesale markets, generator active powers are cleared in merit order before network security remediation. Operators "
+            "therefore benefit from relieving violations first with voltage setpoints, transformer taps, and shunt compensators, and "
+            "from redispatching only the most effective generators when those measures are insufficient."
         ),
+        r"",
+        (
+            "This study pairs a load-aware physics-informed GNN surrogate with a two-stage hierarchy and a common round structure, so "
+            "that AC Sensitivity, GNN-Grad, GNN-SHAP, and Global GNN-SHAP are compared on the same control budgets."
+        ),
+        r"",
+        r"% =====================================================================",
+        r"\section{Related Works}",
+        r"\label{sec:related_works}",
+        r"Research on OPF dimensionality reduction and explainable grid analytics spans three complementary areas:",
+        r"\begin{enumerate}",
+        r"    \item \textbf{Sensitivity-Based Control Selection:} Classical methods rank controls through linearized sensitivities around an operating point \cite{dommel1968optimal}. These are accurate locally but require repeated power-flow evaluations when computed by finite differences.",
+        r"    \item \textbf{Graph Neural Network Surrogates:} Message-passing networks embed grid topology \cite{kipf2017semi} and can be trained on power-flow data generated with open tools \cite{thurner2018pandapower}.",
+        rf"    \item \textbf{{Shapley-Based Explanations:}} SHAP \cite{{lundberg2017unified}} and Expected Gradients \cite{{sundararajan2017axiomatic,erion2021improving}} attribute differentiable model outputs to input features, here the controls of the IEEE {meta['n_buses']}-bus system \cite{{zimmerman2011matpower,christie1993power}}.",
+        r"\end{enumerate}",
         r"",
         r"% =====================================================================",
         r"\section{Methodology}",
         r"\label{sec:methodology}",
-        rf"\subsection{{Rated IEEE {meta['n_buses']}-Bus Network and Merit-Order Initialization}}",
+        rf"\subsection{{Rated IEEE {meta['n_buses']}-Bus System and Merit-Order Initialization}}",
         (
-            f"The network is derived from \\texttt{{pandapower.networks.case300()}} \\cite{{zimmerman2011matpower,thurner2018pandapower}} augmented with assigned "
-            f"branch thermal ratings ($1.3\\times$ nominal flow, 50~MVA floor). At each demand level ({loads_str}), base active-power schedules are anchored to a "
-            f"merit-order DC-OPF (\\texttt{{pandapower.rundcopp}}) and re-evaluated with full nonlinear AC power flow."
+            f"The network is \\texttt{{pandapower.networks.case300()}} \\cite{{zimmerman2011matpower,thurner2018pandapower}}. "
+            + (f"Branch thermal ratings are assigned as {ratings.get('margin', RATING_MARGIN)} times the "
+               f"{ratings.get('from_scale', RATING_SCALE)}$\\times$ snapshot loading with a {ratings.get('floor_mva', RATING_FLOOR_MVA):g}~MVA floor. "
+               if meta.get("use_ratings", True) else "")
+            + (f"At each load level ({loads_str}), the starting active-power schedule is obtained from a merit-order DC-OPF "
+               f"(\\texttt{{pandapower.rundcopp}}) and evaluated with a full AC power flow."
+               if meta.get("market_init", True) else f"The load levels studied are {loads_str}.")
         ),
         r"",
-        r"\subsection{Unified Load-Aware Physics-Informed GNN and Four Selection Methods}",
+        r"\subsection{Sobol Sampling and Load-Aware Physics-Informed GNN Surrogate}",
         (
-            f"One unified load-aware physics-informed GNN ({meta.get('gnn_layers', 6)} layers, hidden dimension {meta.get('gnn_hidden', 64)}) predicts generation cost "
-            f"and node-level voltage, generator-$Q$, and thermal violations across continuous load perturbations. Four non-redundant methods are evaluated:"
+            f"Hybrid global and local Sobol samples \\cite{{sobol1967distribution}}, with local perturbations within "
+            f"$\\pm {meta['local_radius']}$ of the operating range and small load perturbations, are evaluated by AC power flow. A unified "
+            f"surrogate pair ({meta.get('gnn_layers', 6)} message-passing layers, hidden dimension {meta.get('gnn_hidden', 64)}, "
+            f"{train_str} across load levels) predicts the violation index and generation cost, with dense bus-voltage supervision "
+            f"and node-level auxiliary heads for voltage, generator-$Q$, and thermal violations."
         ),
-        r"\begin{enumerate}",
-        r"    \item \textbf{AC Sensitivity:} Exact finite-difference AC power-flow sensitivities of violated constraints (reference baseline).",
-        r"    \item \textbf{GNN-Grad:} Autograd derivatives of the GNN node-level violation heads around the current operating point (zero scoring AC-PFs).",
-        r"    \item \textbf{GNN-SHAP (Local):} Balanced local GradientSHAP across voltage, generator-$Q$, and thermal rows with GNN-Grad fill (zero scoring AC-PFs).",
-        r"    \item \textbf{Global GNN-SHAP:} Class-partitioned global Sobol GradientSHAP ranking across the operating envelope (zero per-round scoring cost).",
-        r"\end{enumerate}",
+        r"",
+        r"\subsection{Selection Methods and Two-Stage Evaluation Protocol}",
+        r"Four methods score the candidate controls:",
+        *method_items(),
         (
-            f"In Stage~1, candidate $V_g, T, Q_{{\\text{{sh}}}}$ controls are unlocked across rounds [{s1_str}] with all $P_g$ frozen. Only if violations remain after all "
-            f"non-$P_g$ controls are active does Stage~2 unlock top-ranked $P_g$ controls across rounds [{s2_str}]. Each round solves warm-started SLSQP "
-            f"(maxiter={meta['maxit']}) with a thermal-aware acceptance guard and bounded L-BFGS-B soft rescue."
+            f"\\textbf{{Stage~1}} keeps all {s0['n_pg']} $P_g$ fixed at the market schedule and adds [{s1_str}] voltage and reactive "
+            f"controls per round (cumulative: {s1_cum} of {n_vtq}). \\textbf{{Stage~2}} is entered only if violations remain after all "
+            f"{n_vtq} are active, and unlocks [{s2_str}] additional $P_g$ controls per round. While violations exist, AC Sensitivity, "
+            f"GNN-Grad, and GNN-SHAP choose controls by weighted violation coverage, and Global GNN-SHAP takes the next controls in its "
+            f"ranking. Each round is solved by warm-started SLSQP \\cite{{kraft1988software}} (at most {meta['maxit']} iterations), "
+            f"with a thermal-aware acceptance guard and a bounded soft rescue step. Methods that become feasible earlier continue with "
+            f"cost-based ranking to the common final round; a method that clears in Stage~1 never unlocks $P_g$. If Stage~2 is needed, "
+            f"the surrogate used by each GNN method may be fine-tuned once on local samples after Stage~1; the additional power flows "
+            f"are included in its count."
         ),
         r"",
         r"% =====================================================================",
         r"\section{Results and Discussion}",
         r"\label{sec:results}",
+        r"\subsection{GNN Surrogate Fidelity and Global GNN-SHAP Control Importance}",
         (
-            f"The unified GNN surrogate achieves cost $R^2$ of {r2_cost_str} and violation-index $R^2$ of {r2_viol_str}. At { _tex_esc(_load_label(s0)) }, the top-5 "
-            f"global GNN-SHAP controls are {top5_s0}. Table~\\ref{{tab:cross_load_summary}} compares all four two-stage methods and the All-controls baseline."
+            f"Across the {n_sc_word} load levels, the surrogates achieve cost $R^2$ of {r2_cost_str} and violation-index $R^2$ of "
+            f"{r2_viol_str}. The node-level auxiliary heads attain $R^2$ of {aux['voltage_all']} (voltage), {aux['genQ_all']} "
+            f"(generator $Q$), and {aux['thermal_all']} (thermal). At {s0['scale']}$\\times$ load the five highest-ranked controls by "
+            f"combined global GNN-SHAP share are {top5_s0}. The figures show the top {PAPER_TOP_RANK} and {PAPER_TOP_BEES} controls; "
+            f"all {meta['n_controls']} are available in the HTML dashboard."
         ),
+        r"",
+    ]
+
+    for s in scen:
+        tag = _tag_load(s)
+        ld_tex = _tex_esc(_load_label(s))
+        top_cum = float(np.sort(np.array(s["imp"]["comb"]))[::-1][:PAPER_TOP_RANK].sum())
+        lines += [r"\begin{figure}[htbp]", r"    \centering"]
+        for i, (key, cap) in enumerate((("comb", "Combined share"), ("viol", "Violation index share"), ("cost", "Generation cost share"))):
+            lines += [
+                r"    \begin{subfigure}[b]{0.32\textwidth}",
+                rf"        \includegraphics[width=\textwidth]{{Figures/fig_gnn_shap_importance_{key}_{tag}.pdf}}",
+                rf"        \caption{{{cap}}}",
+                r"    \end{subfigure}" + (r"\hfill" if i < 2 else ""),
+            ]
+        lines += [
+            rf"    \caption{{Global GNN-SHAP importance share of the top {PAPER_TOP_RANK} of {meta['n_controls']} controls ({top_cum:.1f}\% of the combined share) at {ld_tex}.}}",
+            rf"    \label{{fig:gnn_shap_imp_{tag}}}",
+            r"\end{figure}",
+            r"",
+            r"\begin{figure}[htbp]",
+            r"    \centering",
+            r"    \begin{subfigure}[b]{0.49\textwidth}",
+            rf"        \includegraphics[width=\textwidth]{{Figures/fig_gnn_shap_summary_viol_{tag}.pdf}}",
+            r"        \caption{Violation index target}",
+            r"    \end{subfigure}\hfill",
+            r"    \begin{subfigure}[b]{0.49\textwidth}",
+            rf"        \includegraphics[width=\textwidth]{{Figures/fig_gnn_shap_summary_cost_{tag}.pdf}}",
+            r"        \caption{Generation cost target}",
+            r"    \end{subfigure}",
+            rf"    \caption{{GNN-SHAP summary (beeswarm) for the top {PAPER_TOP_BEES} controls at {ld_tex}.}}",
+            rf"    \label{{fig:gnn_shap_bees_{tag}}}",
+            r"\end{figure}",
+            r"\FloatBarrier",
+            r"",
+        ]
+
+    lines += [
+        r"\subsection{Two-Stage Selection Performance: AC Sensitivity vs. GNN-Grad vs. GNN-SHAP vs. Global GNN-SHAP}",
+        f"Table~\\ref{{tab:cross_load_summary}} gives the final results. In summary, {findings}.",
+        r"",
+        early_budget_text(),
+        r"",
+        full_space_text(),
         r"",
         r"\begin{table}[htbp]",
         r"\centering",
-        rf"\caption{{Cross-load Two-Stage market-preserving summary across {n_sc_word} demand level(s).}}",
+        rf"\caption{{Cross-load summary of first violation clearance and final dispatch across {n_sc_word} load level(s). Shift is the total absolute change of non-slack $P_g$ from the market schedule.}}",
         r"\label{tab:cross_load_summary}",
-        r"\begin{tabular}{l l c r r r r r r}",
+        r"\resizebox{\textwidth}{!}{%",
+        r"\begin{tabular}{l l c c r r r r r}",
         r"\toprule",
-        r"Load & Method & Final Stage & $k_{\text{VR}}+k_{P_g}$ & $P_g$ Frozen & Viol. (Th.) & Cost (\$/h) & Shift (MW) & Total PFs \\",
+        r"Load & Method & Cleared Rnd & Final $k_{\text{VR}}+k_{P_g}$ & Viol. (Th.) & Cost (\$/h) & Shift (MW) & Total PFs & Time (s) \\",
         r"\midrule",
     ]
-    for s in out["scenarios"]:
-        ld_short = f"{s['scale']}$\\times$"
-        for mi, mode in enumerate(METHODS):
-            disp_name, _ = MODE_META[mode]
-            logs = s["adaptive_pricing"].get(mode, [])
-            if not logs:
-                continue
-            last = logs[-1]
-            ld_col = ld_short if mi == 0 else ""
+    for si, s in enumerate(scen):
+        for mi, (mode, last) in enumerate(final_logs(s).items()):
+            clr = _first_clear_rec(s["adaptive_pricing"][mode])
             lines.append(
-                f"{ld_col} & {disp_name} & S{last.get('stage', 1)} & {last['k_voltage_reactive']}+{last.get('k_pg', 0)} & "
-                f"{last.get('pg_frozen', s['n_pg'])}/{s['n_pg']} & {last['vio']} ({last.get('th', {}).get('n_over', 0)}) & "
-                f"{last['cost']:,.1f} & {last.get('shift_mw', 0.0):,.1f} & {last.get('total_pfs', last['cum_power_flows']):,} \\\\"
+                f"{str(s['scale']) + chr(36) + chr(92) + 'times' + chr(36) if mi == 0 else ''} & {MODE_META[mode][0]} & "
+                f"{'R' + str(clr['round'] + 1) if clr else '--'} & {last['k_voltage_reactive']}+{last.get('k_pg', 0)} & "
+                f"{last['vio']} ({last.get('th', {}).get('n_over', 0)}) & {last['cost']:,.1f} & "
+                f"{last.get('shift_mw', 0.0):,.1f} & {pfs(last):,} & {last['cum_sec']:.1f} \\\\"
             )
-        all_r = next((r for r in s["runs"] if r["kind"] == "all"), None)
-        if all_r:
+        a = next((r for r in s["runs"] if r["kind"] == "all"), None)
+        if a:
             lines.append(
-                f" & All controls & Full & {s['n_vg']+s['n_t']+s['n_q']}+{s['n_pg']} & 0/{s['n_pg']} & "
-                f"{all_r['vio']} ({all_r.get('th', {}).get('n_over', 0)}) & {all_r['cost']:,.1f} & "
-                f"{all_r.get('shift_mw', 0.0):,.1f} & {all_r['evals']:,} \\\\"
+                f" & All controls & -- & {n_vtq}+{s['n_pg']} & {a['vio']} ({a.get('th', {}).get('n_over', 0)}) & "
+                f"{a['cost']:,.1f} & {a.get('shift_mw', 0.0):,.1f} & {a['evals']:,} & {a['sec']:.1f} \\\\"
             )
-        if s != out["scenarios"][-1]:
+        if si < n_sc - 1:
             lines.append(r"\midrule")
-    lines.extend([
-        r"\bottomrule",
-        r"\end{tabular}",
-        r"\end{table}",
-        r"",
-    ])
+    lines += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", r"\FloatBarrier", r""]
 
-    for s in out["scenarios"]:
+    for s in scen:
         tag = _tag_load(s)
         ld_tex = _tex_esc(_load_label(s))
-        lines.extend([
+        volt_lbl = _tex_esc(s["volt"]["label"])
+        max_r = max((len(s["adaptive_pricing"].get(m, [])) for m in METHODS), default=0)
+        lines += [
             rf"\subsubsection{{{ld_tex}}}",
             _adaptive_finding_text(s),
             r"",
@@ -3274,39 +3442,126 @@ def write_paper_draft(out, out_dir):
             r"    \centering",
             r"    \begin{subfigure}[b]{0.32\textwidth}",
             rf"        \includegraphics[width=\textwidth]{{Figures/fig_voltage_profile_{tag}.pdf}}",
-            r"        \caption{Voltage profile}",
+            rf"        \caption{{Voltage profile ({volt_lbl})}}",
             r"    \end{subfigure}\hfill",
             r"    \begin{subfigure}[b]{0.32\textwidth}",
             rf"        \includegraphics[width=\textwidth]{{Figures/fig_violation_relief_{tag}.pdf}}",
-            r"        \caption{Two-Stage relief}",
+            r"        \caption{Violation relief}",
             r"    \end{subfigure}\hfill",
             r"    \begin{subfigure}[b]{0.32\textwidth}",
             rf"        \includegraphics[width=\textwidth]{{Figures/fig_cost_by_set_{tag}.pdf}}",
             r"        \caption{Generation cost}",
             r"    \end{subfigure}",
-            rf"    \caption{{Voltage profile, Two-Stage violation relief, and generation cost at {ld_tex}.}}",
+            rf"    \caption{{Voltage profile, two-stage violation relief, and generation cost at {ld_tex}.}}",
             rf"    \label{{fig:ov_{tag}}}",
             r"\end{figure}",
             r"",
-        ])
+            r"\begin{figure}[htbp]",
+            r"    \centering",
+            rf"    \includegraphics[width=0.62\textwidth]{{Figures/fig_effort_comparison_{tag}.pdf}}",
+            rf"    \caption{{Computational effort comparison at {ld_tex}.}}",
+            rf"    \label{{fig:effort_{tag}}}",
+            r"\end{figure}",
+            r"",
+            rf"% Source table: Output/table_selection_summary_{tag}.txt",
+            r"\begin{table}[htbp]",
+            r"\centering",
+            rf"\caption{{Cost (\$/h) and remaining violations by round at {ld_tex}.}}",
+            rf"\label{{tab:cmp_{tag}}}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{l c c c c}",
+            r"\toprule",
+            "Round ($k_{\\text{VR}}+k_{P_g}$) & " + " & ".join(MODE_META[m][0] for m in METHODS) + r" \\",
+            r"\midrule",
+        ]
+        for i in range(max_r):
+            label, cells = f"{i + 1}", []
+            for mode in METHODS:
+                logs = s["adaptive_pricing"].get(mode, [])
+                if i < len(logs):
+                    rec = logs[i]
+                    label = f"{i + 1} ({rec['k_voltage_reactive']}+{rec.get('k_pg', 0)})"
+                    cells.append(f"{rec['cost']:,.1f} ({rec['vio']})")
+                else:
+                    cells.append("--")
+            lines.append(f"{label} & " + " & ".join(cells) + r" \\")
+        lines += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", r""]
 
-    lines.extend([
+        ref_str = f" Reference interior-point OPF: {s['ref']:,.2f}~\\$/h." if s.get("ref") else ""
+        lines += [
+            rf"% Source table: Output/table_adaptive_selection_{tag}.txt",
+            r"\begin{table}[htbp]",
+            r"\centering",
+            rf"\caption{{Detailed round-by-round performance at {ld_tex}.{ref_str}}}",
+            rf"\label{{tab:runs_{tag}}}",
+            r"\resizebox{\textwidth}{!}{%",
+            r"\begin{tabular}{l c c r r r r r r r}",
+            r"\toprule",
+            r"Method & Rnd & Stage & $k_{\text{VR}}+k_{P_g}$ & Viol. & Thermal & Cost (\$/h) & Shift (MW) & Total PFs & Time (s) \\",
+            r"\midrule",
+        ]
+        for mode in METHODS:
+            for rec in s["adaptive_pricing"].get(mode, []):
+                lines.append(
+                    f"{MODE_META[mode][0]} & {rec['round'] + 1} & {rec.get('stage', 1)} & "
+                    f"{rec['k_voltage_reactive']}+{rec.get('k_pg', 0)} & {rec['vio']} & {rec.get('th', {}).get('n_over', 0)} & "
+                    f"{rec['cost']:,.1f} & {rec.get('shift_mw', 0.0):,.1f} & {pfs(rec):,} & {rec['cum_sec']:.1f} \\\\"
+                )
+        a = next((r for r in s["runs"] if r["kind"] == "all"), None)
+        if a:
+            lines += [
+                r"\midrule",
+                f"All controls & 1 & Full & {n_vtq}+{s['n_pg']} & {a['vio']} & {a.get('th', {}).get('n_over', 0)} & "
+                f"{a['cost']:,.1f} & {a.get('shift_mw', 0.0):,.1f} & {a['evals']:,} & {a['sec']:.1f} \\\\",
+            ]
+        lines += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", r"\FloatBarrier", r""]
+
+    lines += [
+        r"\subsection{Methodological Limitations}",
+        (
+            f"The results should be read with the following caveats: (i) {cap_str}, so differences between methods may partly reflect "
+            f"solver truncation; (ii) {ref_caveat}; (iii) thermal ratings are constructed rather than measured; (iv) each case is a "
+            f"single run, and the tested load levels are those used to train the surrogate; (v) transformer taps are treated as "
+            f"continuous; and (vi) reported times exclude surrogate training and the one-off global SHAP computation, while local "
+            f"GNN-SHAP times include attribution in rounds where every remaining candidate is selected."
+        ),
+        r"",
+        r"% =====================================================================",
         r"\section{Conclusion}",
         r"\label{sec:conclusion}",
         (
-            f"The Two-Stage market-preserving framework demonstrates on the rated IEEE {meta['n_buses']}-bus system that prioritizing $V_g, T, Q_{{\\text{{sh}}}}$ "
-            f"controls before unlocking top-ranked $P_g$ preserves wholesale merit-order schedules across {loads_str} while eliminating redundant selection heuristics."
+            f"This study presented a two-stage, market-merit-preserving control-selection framework for the IEEE {meta['n_buses']}-bus "
+            f"system, comparing four selection methods at {n_sc_word} load levels. In these experiments, {findings}. Future work should "
+            f"raise the solver iteration limit, add reference OPF solutions, and test unseen load levels, outages, and repeated seeds "
+            f"before any method is claimed to be generally superior."
         ),
         r"",
-        r"\begin{thebibliography}{5}",
+        r"% =====================================================================",
+        r"\section*{Data and Source Codes Availability}",
+        (
+            f"The test case is available via MATPOWER and \\texttt{{pandapower}}. The simulation script (\\texttt{{opf\\_study.py}}), "
+            f"dashboard (\\texttt{{dashboard.html}}), results (\\texttt{{results.json}}), figures (\\texttt{{Output/fig\\_*.pdf}}), "
+            f"tables (\\texttt{{Output/table\\_*.txt}}), and this draft (\\texttt{{Output/paper\\_draft.tex}}) support the reported results."
+        ),
+        r"",
+        r"% =====================================================================",
+    ]
+    lines += [
+        r"\begin{thebibliography}{10}",
         r"\bibitem{zimmerman2011matpower} R. D. Zimmerman, C. E. Murillo-Sánchez, and R. J. Thomas, ``MATPOWER: Steady-state operations, planning, and analysis tools for power systems research and education,'' \textit{IEEE Trans. Power Syst.}, vol. 26, no. 1, pp. 12--19, Feb. 2011.",
+        r"\bibitem{christie1993power} R. D. Christie, ``Power systems test case archive: 300 bus power flow test case,'' University of Washington, Tech. Rep., 1993.",
         r"\bibitem{thurner2018pandapower} L. Thurner et al., ``pandapower --- An open-source Python tool for convenient modeling, analysis, and optimization of electric power systems,'' \textit{IEEE Trans. Power Syst.}, vol. 33, no. 6, pp. 6510--6521, Nov. 2018.",
-        r"\bibitem{lundberg2017unified} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \textit{NeurIPS}, 2017.",
-        r"\bibitem{erion2021improving} G. Erion et al., ``Improving performance of deep learning models with axiomatic attribution priors and expected gradients,'' \textit{Nat. Mach. Intell.}, vol. 3, pp. 620--631, 2021.",
+        r"\bibitem{kipf2017semi} T. N. Kipf and M. Welling, ``Semi-supervised classification with graph convolutional networks,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2017.",
+        r"\bibitem{lundberg2017unified} S. M. Lundberg and S.-I. Lee, ``A unified approach to interpreting model predictions,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol. 30, 2017.",
+        r"\bibitem{sundararajan2017axiomatic} M. Sundararajan, A. Taly, and Q. Yan, ``Axiomatic attribution for deep networks,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2017.",
+        r"\bibitem{erion2021improving} G. Erion, J. D. Janizek, P. Sturmfels, S. M. Lundberg, and S.-I. Lee, ``Improving performance of deep learning models with axiomatic attribution priors and expected gradients,'' \textit{Nature Machine Intelligence}, vol. 3, pp. 620--631, 2021.",
+        r"\bibitem{sobol1967distribution} I. M. Sobol, ``On the distribution of points in a cube and the approximate evaluation of integrals,'' \textit{USSR Comput. Math. Math. Phys.}, vol. 7, no. 4, pp. 86--112, 1967.",
+        r"\bibitem{kraft1988software} D. Kraft, ``A software package for sequential quadratic programming,'' DFVLR, Tech. Rep. DFVLR-FB 88-28, 1988.",
+        r"\bibitem{dommel1968optimal} H. W. Dommel and W. F. Tinney, ``Optimal power flow solutions,'' \textit{IEEE Trans. Power App. Syst.}, vol. PAS-87, no. 10, pp. 1866--1876, Oct. 1968.",
         r"\end{thebibliography}",
         r"",
         r"\end{document}",
-    ])
+    ]
     (out_dir / "paper_draft.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -4174,7 +4429,7 @@ function renderOverview() {
     `<div class="card" style="margin-bottom:0"><div class="kpi-title">${c.t}</div><div class="kpi-val">${c.v}</div><div class="kpi-sub">${c.s}</div></div>`
   ).join("");
 
-  const W = 980, H = 740;
+  const W = 980, H = 760;
   function box(x, y, w, h, fill, stroke, lines, titleCol = "#0f172a") {
     let out = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.6"/>`;
     const lh = 15, startY = y + (h - (lines.length - 1) * lh) / 2 + 4;
@@ -4195,44 +4450,68 @@ function renderOverview() {
       <marker id="arrGreen" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#15803d"/></marker>
     </defs>
     <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
-    <rect x="28" y="14" width="924" height="165" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
-    ${box(170, 26, 640, 34, "#dbeafe", "#1d4ed8", ["Phase 1: Rated Grid, Wholesale Merit-Order Dispatch (rundcopp) &amp; Multi-Load Sampling"], "#1e3a8a")}
-    ${box(46, 86, 272, 76, "#ccfbf1", "#0f766e", [`Rated IEEE ${m.n_buses || 300}-Bus Grid`, `Scales: ${scList}`, `${s.n_pg || 68} Pg (market) + ${s.n_vg + s.n_t + s.n_q || 226} {Vg, T, Qsh}`])}
-    ${box(354, 86, 272, 76, "#ccfbf1", "#0f766e", ["Market-Anchored Start &amp; Sobol", "Merit-order DC-OPF x0 + Stage-1/2", "Frozen-Pg &amp; \u0394Load samples"])}
-    ${box(662, 86, 272, 76, "#ccfbf1", "#0f766e", ["Multi-Load AC-PF Dataset", "Newton\u2013Raphson (pandapower)", "Logs [x, s], cost, v_idx, Vm, Z_aux"])}
-    ${arr("M490,60 L490,84")} ${arr("M490,60 L490,72 L182,72 L182,84")} ${arr("M490,60 L490,72 L798,72 L798,84")}
-    ${arr("M318,124 L352,124")} ${arr("M626,124 L660,124")} ${arr("M490,162 L490,204")}
+    <rect x="28" y="14" width="924" height="170" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
+    ${box(190, 26, 600, 34, "#dbeafe", "#1d4ed8", ["Phase 1: Rated Grid, Wholesale Merit-Order Dispatch (rundcopp) &amp; Multi-Load Sampling"], "#1e3a8a")}
+    ${box(46, 88, 272, 78, "#ccfbf1", "#0f766e", [`Rated IEEE ${m.n_buses || 300}-Bus Grid`, `Scales: ${scList}`, `${s.n_pg || 68} Pg (market) + ${s.n_vg + s.n_t + s.n_q || 226} {Vg, T, Qsh}`])}
+    ${box(354, 88, 272, 78, "#ccfbf1", "#0f766e", ["Market-Anchored Start &amp; Sobol", "Merit-order DC-OPF x0 + Stage-1/2", "Frozen-Pg &amp; \u0394Load samples"])}
+    ${box(662, 88, 272, 78, "#ccfbf1", "#0f766e", ["Multi-Load AC-PF Dataset", "Newton\u2013Raphson (pandapower)", "Logs [x, s], cost, v_idx, Vm, Z_aux"])}
+    ${arr("M490,60 L490,86")}
+    ${arr("M490,60 L490,72 L182,72 L182,86")}
+    ${arr("M490,60 L490,72 L798,72 L798,86")}
+    ${arr("M318,127 L352,127")}
+    ${arr("M626,127 L660,127")}
 
-    <rect x="28" y="194" width="924" height="165" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
-    ${box(190, 206, 600, 34, "#dbeafe", "#1d4ed8", ["Phase 2: Unified Load-Aware Physics-Informed GNN Surrogate (Trained Once)"], "#1e3a8a")}
-    ${box(46, 266, 272, 76, "#ffedd5", "#c2410c", ["Dynamic Load &amp; Physical Encoding", "Scaled loads (Pd, Qd), \u0394Load = s \u2212 1", "log-kV, Qc, thermal stress, bounds"])}
-    ${box(354, 266, 272, 76, "#ffedd5", "#c2410c", ["Unified Physics-Aware GNN", `${m.gnn_layers || 6} layers (d=${m.gnn_hidden || 64}) over`, "1/|z_ij|-weighted graph &amp; trafos"])}
-    ${box(662, 266, 272, 76, "#ffedd5", "#c2410c", ["Dual Physics Heads &amp; Checkpoint", "Cost C\u0302 (known Pg/slack) &amp; v\u0302_idx", "Node aux V\u0302m, \u0394V, \u0394Q, th \u2192 .pt"])}
-    ${arr("M490,240 L490,264")} ${arr("M490,240 L490,252 L182,252 L182,264")} ${arr("M490,240 L490,252 L798,252 L798,264")}
-    ${arr("M318,304 L352,304")} ${arr("M626,304 L660,304")} ${arr("M490,342 L490,384")}
+    <!-- Phase 2 -->
+    <rect x="28" y="200" width="924" height="170" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
+    ${box(190, 212, 600, 34, "#dbeafe", "#1d4ed8", ["Phase 2: Unified Load-Aware Physics-Informed GNN Surrogate (Trained Once)"], "#1e3a8a")}
+    ${box(46, 274, 272, 78, "#ffedd5", "#c2410c", ["Dynamic Load &amp; Physical Encoding", "Scaled loads (Pd, Qd), \u0394Load = s \u2212 1", "log-kV, Qc, thermal stress, bounds"])}
+    ${box(354, 274, 272, 78, "#ffedd5", "#c2410c", ["Unified Physics-Aware GNN", `${m.gnn_layers || 6} layers (d=${m.gnn_hidden || 64}) over`, "1/|z_ij|-weighted graph &amp; trafos"])}
+    ${box(662, 274, 272, 78, "#ffedd5", "#c2410c", ["Dual Physics Heads &amp; Checkpoint", "Cost C\u0302 (known Pg/slack) &amp; v\u0302_idx", "Node aux V\u0302m, \u0394V, \u0394Q, th \u2192 .pt"])}
+    <!-- Transition 1 -> 2 -->
+    ${arr("M490,166 L490,210")}
+    ${arr("M798,166 L798,192 L490,192 L490,210")}
 
-    <rect x="28" y="374" width="924" height="352" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
-    ${box(190, 386, 600, 34, "#dbeafe", "#1d4ed8", ["Phase 3: Two-Stage Market-Preserving Selection &amp; Equal-Budget OPF"], "#1e3a8a")}
-    ${box(56, 444, 206, 68, "#e2e8f0", "#475569", ["1. AC Sensitivity", "Finite-diff AC-PFs", "(exact baseline)"])}
-    ${box(278, 444, 206, 68, "#dbeafe", "#1d4ed8", ["2. GNN-Grad", "Surrogate autograd", "(0 scoring AC-PFs)"])}
-    ${box(500, 444, 206, 68, "#cffafe", "#0e7490", ["3. GNN-SHAP (Local)", "Balanced GradientSHAP", "+ Grad fill (0 PFs)"])}
-    ${box(722, 444, 206, 68, "#ede9fe", "#7c3aed", ["4. Global GNN-SHAP", "Global Sobol SHAP", "(0 per-round cost)"])}
-    ${arr("M490,420 L490,432 L159,432 L159,442")} ${arr("M490,420 L490,432 L381,432 L381,442")}
-    ${arr("M490,420 L490,432 L603,432 L603,442")} ${arr("M490,420 L490,432 L825,432 L825,442")}
+    ${arr("M490,246 L490,272")}
+    ${arr("M490,246 L490,258 L182,258 L182,272")}
+    ${arr("M490,246 L490,258 L798,258 L798,272")}
+    ${arr("M318,313 L352,313")}
+    ${arr("M626,313 L660,313")}
 
-    ${box(120, 540, 740, 78, "#dcfce7", "#15803d", [
+    <!-- Phase 3 -->
+    <rect x="28" y="386" width="924" height="360" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6,4"/>
+    ${box(190, 398, 600, 34, "#dbeafe", "#1d4ed8", ["Phase 3: Two-Stage Market-Preserving Selection &amp; Equal-Budget OPF"], "#1e3a8a")}
+    ${box(80, 460, 196, 74, "#e2e8f0", "#475569", ["1. AC Sensitivity", "Finite-diff AC-PFs", "(exact baseline)"])}
+    ${box(288, 460, 196, 74, "#dbeafe", "#1d4ed8", ["2. GNN-Grad", "Surrogate autograd", "(0 scoring AC-PFs)"])}
+    ${box(496, 460, 196, 74, "#cffafe", "#0e7490", ["3. GNN-SHAP (Local)", "Balanced GradientSHAP", "+ Grad fill (0 PFs)"])}
+    ${box(704, 460, 196, 74, "#ede9fe", "#7c3aed", ["4. Global GNN-SHAP", "Global Sobol SHAP", "(0 per-round cost)"])}
+    <!-- Transition 2 -> 3 -->
+    ${arr("M490,352 L490,396")}
+    ${arr("M798,352 L798,378 L490,378 L490,396")}
+
+    ${arr("M490,432 L490,444 L178,444 L178,458")}
+    ${arr("M490,432 L490,444 L386,444 L386,458")}
+    ${arr("M490,432 L490,444 L594,444 L594,458")}
+    ${arr("M490,432 L490,444 L802,444 L802,458")}
+    
+    ${box(134, 566, 712, 74, "#dcfce7", "#15803d", [
       "Two-Stage Market-Preserving Control Unlock + Warm-Started SLSQP / Soft Rescue",
       `Stage 1 (Pg frozen at market x0): unlocks {Vg, T, Qsh} in [${s1Txt}] until v=0 or all ${s.n_vg + s.n_t + s.n_q || 226} used`,
       `Stage 2 (only if v>0 after Stage 1): unlocks top-ranked Pg in [${s2Txt}], keeping other Pg frozen`
     ])}
-    ${arr("M159,512 L159,526 L490,526 L490,538")} ${arr("M381,512 L381,526 L490,526 L490,538")}
-    ${arr("M603,512 L603,526 L490,526 L490,538")} ${arr("M825,512 L825,526 L490,526 L490,538")}
-    ${arr("M120,579 L56,579 L56,478 L56,478", "arrGreen", "#15803d", "5,4")}
-    ${box(120, 642, 740, 66, "#f3e8ff", "#7e22ce", [
+    ${arr("M178,534 L178,550 L490,550 L490,564")}
+    ${arr("M386,534 L386,550 L490,550 L490,564")}
+    ${arr("M594,534 L594,550 L490,550 L490,564")}
+    ${arr("M802,534 L802,550 L490,550 L490,564")}
+    
+    <!-- Warm-start feedback loop -->
+    ${arr("M134,603 L52,603 L52,497 L78,497", "arrGreen", "#15803d", "5,4")}
+    <text x="46" y="550" text-anchor="middle" font-size="9.5" fill="#166534" transform="rotate(-90 46 550)">Warm-start x (next round)</text>
+
+    ${box(134, 662, 712, 70, "#f3e8ff", "#7e22ce", [
       "Equal-Round Evaluation &amp; Toggleable All-Controls Baseline",
       "Compares violations, thermal overload relief, Pg frozen count, MW shift, cost ($/h), &amp; PFs"
     ])}
-    ${arr("M490,618 L490,640")}
+    ${arr("M490,640 L490,660")}
   </svg>`;
 }
 
