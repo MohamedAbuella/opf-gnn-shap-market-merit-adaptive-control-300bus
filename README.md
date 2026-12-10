@@ -67,15 +67,16 @@ Copy or rename `dashboard.html` to `index.html` to update the GitHub Pages deplo
 
 This repository extends prior GNN-SHAP and adaptive IEEE 300-bus control-selection work by incorporating **wholesale market merit-order dispatch initialization**, **two-stage control selection** (voltage/reactive controls first with $P_g$ frozen, followed by selective $P_g$ activation only when needed), **thermal rating management with acceptance/soft guards**, and comparison across **AC Sensitivity, GNN-Grad, GNN-SHAP, Global GNN-SHAP, and All controls**.
 
+
 ## Citation
 
-If you use or build upon the **adaptive GNN-SHAP control-selection framework, simulation code, or benchmark results** presented in this repository, please cite this work:
+If you use or build upon the **adaptive GNN-SHAP control-selection framework, simulation code, or benchmark results** presented in this repository, please cite the accompanying arXiv preprint:
 
-> M. Abuella, *"Market-Merit-Preserving Adaptive Control Selection for AC Optimal Power Flow in the IEEE 300-Bus Transmission System Using Physics-Informed GNNs and SHAP,"* GitHub Repository, https://github.com/MohamedAbuella/opf-gnn-shap-market-merit-adaptive-control-300bus, 2026.
+M. Abuella, *"Market-Merit-Preserving Control Selection for AC Optimal Power Flow Using Explainable and Physics-Informed Graph Neural Networks,"* arXiv preprint [arXiv:2612.14794](https://arxiv.org/abs/2612.14794), 2026.
 
 If you reference the **original core methodology** for effective control selection in OPF, please cite the base preprint:
 
-> M. Abuella and C. J. Hatziadoniu, "Selection of Most Effective Control Variables for Solving Optimal Power Flow Using Sensitivity Analysis in Particle Swarm Algorithm," [arXiv:1601.04150](https://arxiv.org/abs/1601.04150), 2016.
+M. Abuella and C. J. Hatziadoniu, "Selection of Most Effective Control Variables for Solving Optimal Power Flow Using Sensitivity Analysis in Particle Swarm Algorithm," [arXiv:1601.04150](https://arxiv.org/abs/1601.04150), 2016.
 
 ## License
 
